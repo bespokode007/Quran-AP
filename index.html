@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>سورة الشمس — Qira'at Practice</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0E2A22">
+<style>
+@font-face{font-family:'Kanz al-Marjaan';src:url('assets/Kanz-al-Marjaan.ttf') format('truetype');font-display:swap}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0E2A22;overscroll-behavior:none}
+body{font-family:'Kanz al-Marjaan',serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;padding:0}
+button:focus-visible{outline:3px solid #0E4B3A;outline-offset:3px}
+
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;transform-origin:center;
+  background:radial-gradient(ellipse at 50% 45%,#FBF6E9 0%,#F3EAD6 55%,#E6D6B2 100%)}
+#frame{position:absolute;left:0;top:0;width:1920px;height:1080px}
+
+/* mushaf page (RTL: on the right) */
+#page{position:absolute;right:110px;top:90px;width:960px;height:900px;display:flex;align-items:center;justify-content:center}
+#page svg{width:100%;height:100%}
+#page .ayahPolygon{cursor:pointer;fill:#C9A24A;fill-opacity:0;transition:fill-opacity .25s}
+#page .ayahPolygon:hover{fill-opacity:.12}
+#page .ayahPolygon.on{fill-opacity:.32}
+#page svg path:not(.ayahPolygon){pointer-events:none}
+
+/* segment list */
+#side{position:absolute;left:110px;top:90px;width:690px;height:900px;display:flex;flex-direction:column;gap:22px}
+h1{margin:0;font-size:72px;font-weight:700;color:#0E4B3A;text-align:center;line-height:1.2}
+#segs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.seg{height:78px;border-radius:20px;font-size:38px;color:#0E4B3A}
+.seg.on{background:#0E4B3A;color:#E4C06C;border-color:#0E4B3A}
+.glass{border:1px solid rgba(176,138,62,.6);background:rgba(255,255,255,.4);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#0E4B3A;box-shadow:0 8px 24px rgba(14,75,58,.1)}
+
+.card{height:116px;padding:0 24px;border-radius:22px;display:flex;align-items:center;gap:18px;margin-top:auto}
+.play{width:64px;height:64px;border-radius:50%;border:0;background:#0E4B3A;color:#E4C06C;display:flex;align-items:center;justify-content:center;flex:none}
+.play svg{width:26px;height:26px;fill:currentColor}
+.play .pa,.card.playing .play .pl{display:none}
+.card.playing .play .pa{display:block}
+.prog{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:10px}
+.bar{position:relative;height:6px;border-radius:3px;background:rgba(14,75,58,.18);overflow:hidden}
+.fill{position:absolute;top:0;bottom:0;inset-inline-start:0;width:0;background:#0E4B3A}
+.times{display:flex;justify-content:space-between;font:20px Georgia,serif;letter-spacing:.06em}
+.loop{width:52px;height:52px;border-radius:50%;border:1px solid #0E4B3A;background:transparent;color:#0E4B3A;display:flex;align-items:center;justify-content:center;flex:none}
+.loop[aria-pressed=true]{background:rgba(14,75,58,.14)}
+.loop[aria-pressed=false]{opacity:.55}
+.loop svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#full{height:84px;border-radius:42px;font:36px Georgia,serif;letter-spacing:.08em;direction:ltr}
+#full.on{background:#0E4B3A;color:#E4C06C}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="frame" aria-hidden="true" viewBox="0 0 1920 1080">
+    <defs><pattern id="khatam" width="120" height="120" patternUnits="userSpaceOnUse">
+      <rect x="26" y="26" width="68" height="68" fill="none" stroke="#B08A3E" stroke-width="1.2"/>
+      <rect x="26" y="26" width="68" height="68" fill="none" stroke="#B08A3E" stroke-width="1.2" transform="rotate(45 60 60)"/>
+      <circle cx="60" cy="60" r="10" fill="none" stroke="#B08A3E" stroke-width="1.2"/></pattern>
+      <g id="star"><rect x="-17" y="-17" width="34" height="34"/><rect x="-17" y="-17" width="34" height="34" transform="rotate(45)"/></g></defs>
+    <rect width="1920" height="1080" fill="url(#khatam)" opacity=".1"/>
+    <rect x="36" y="36" width="1848" height="1008" rx="6" fill="none" stroke="#B08A3E" stroke-width="2"/>
+    <rect x="50" y="50" width="1820" height="980" rx="2" fill="none" stroke="#B08A3E" opacity=".7"/>
+    <line x1="850" y1="110" x2="850" y2="970" stroke="#B08A3E" opacity=".5"/>
+    <g fill="#F3EAD6" stroke="#B08A3E" stroke-width="2">
+      <use href="#star" x="36" y="36"/><use href="#star" x="1884" y="36"/><use href="#star" x="36" y="1044"/><use href="#star" x="1884" y="1044"/></g>
+  </svg>
+
+  <div id="page" aria-label="سورة الشمس, Mushaf page 595"></div>
+
+  <div id="side">
+    <h1>سورة الشمس</h1>
+    <div id="segs"></div>
+    <div class="card glass">
+      <button class="play" aria-label="Play / pause"><svg class="pl" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+      <div class="prog"><div class="bar"><i class="fill"></i></div><div class="times"><span class="t0">0:00</span><span class="t1">0:00</span></div></div>
+      <button class="loop" aria-pressed="true" aria-label="Loop"><svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></button>
+    </div>
+    <button id="full" class="glass">Full Surah</button>
+  </div>
+</div>
+
+<script>
+// each cut is its own file assets/seg/<i>.mp3, trimmed at s..e (seconds of the original recording)
+const SEGS = [
+  { t: 'بسم الله',        a: [],            s: 0,   e: 8 },
+  { t: 'آية ١',           a: [1],           s: 10,  e: 17 },
+  { t: 'آية ٢',           a: [2],           s: 19,  e: 26 },
+  { t: 'آية ٣',           a: [3],           s: 29,  e: 36 },
+  { t: 'آية ٤',           a: [4],           s: 40,  e: 47 },
+  { t: 'آيات ٥–٨',        a: [5, 6, 7, 8],  s: 50,  e: 83 },
+  { t: 'آية ٩',           a: [9],           s: 88,  e: 96 },
+  { t: 'آيات ١٠–١٣',      a: [10, 11, 12, 13], s: 102, e: 137 },
+  { t: 'آيات ١٤–١٥',      a: [14, 15],      s: 143, e: 168 },
+  { t: 'صدق الله',        a: [],            s: 170, e: 179 },
+];
+SEGS.forEach((g, i) => g.f = `assets/seg/${i}.mp3`);
+const FULL = { f: 'assets/seg/full.mp3' };
+
+const $ = (s, r = document) => r.querySelector(s);
+const stage = $('#stage'), card = $('.card'), fill = $('.fill'), t0 = $('.t0'), t1 = $('.t1'), lb = $('.loop');
+const au = new Audio(); au.preload = 'auto'; au.loop = true;
+const fmt = t => { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+let cur = null, loop = true, polys = [];
+
+const btns = SEGS.map((g, i) => {
+  const b = document.createElement('button');
+  b.className = 'seg glass'; b.textContent = g.t;
+  b.onclick = () => pick(g);
+  $('#segs').append(b); return b;
+});
+
+// in full mode highlight whichever segment the playhead is in (gaps keep the previous one)
+const segAt = t => SEGS.filter(g => g.s <= t).pop();
+function mark(g) {
+  btns.forEach((b, i) => b.classList.toggle('on', SEGS[i] === g));
+  polys.forEach(p => p.classList.toggle('on', p.getAttribute('surah') === '91' && !!g && g.a.includes(+p.getAttribute('ayah'))));
+}
+
+function render() {
+  const len = au.duration || 0, pos = au.currentTime;
+  card.classList.toggle('playing', !au.paused);
+  fill.style.width = (len ? pos / len * 100 : 0) + '%';
+  t0.textContent = fmt(pos); t1.textContent = fmt(len);
+}
+
+function tick() {
+  if (!cur) return;
+  if (cur === FULL) mark(segAt(au.currentTime));
+  render();
+  if (!au.paused) requestAnimationFrame(tick);
+}
+
+function pick(g) {
+  cur = g; $('#full').classList.toggle('on', g === FULL);
+  mark(g === FULL ? SEGS[0] : g);
+  au.src = g.f; au.play().catch(() => {}); render();
+}
+au.addEventListener('play', () => requestAnimationFrame(tick));
+au.addEventListener('pause', render);
+au.addEventListener('loadedmetadata', render);
+
+$('.play').onclick = () => { if (!cur) return pick(SEGS[0]); au.paused ? au.play() : au.pause(); };
+lb.onclick = () => { au.loop = loop = !loop; lb.setAttribute('aria-pressed', loop); };
+$('#full').onclick = () => pick(FULL);
+addEventListener('keydown', e => {
+  if (e.key === ' ') { e.preventDefault(); $('.play').click(); return; }
+  const i = SEGS.indexOf(cur);
+  if (e.key === 'ArrowLeft') pick(SEGS[Math.min(SEGS.length - 1, i + 1)]);      // RTL: left = next
+  else if (e.key === 'ArrowRight') pick(SEGS[Math.max(0, i - 1)]);
+});
+
+// Mushaf page from quran-ws/quran-svg (hafs-kfqc, page 595 cropped to surah 91); tap an ayah to practise its segment
+fetch('assets/595-surah91.svg').then(r => r.text()).then(svg => {
+  $('#page').innerHTML = svg;
+  polys = [...document.querySelectorAll('#page .ayahPolygon')];
+  polys.forEach(p => p.addEventListener('click', () => {
+    const g = p.getAttribute('surah') === '91' && SEGS.find(g => g.a.includes(+p.getAttribute('ayah')));
+    if (g) pick(g);
+  }));
+  mark(cur === FULL ? segAt(au.currentTime) : cur);
+});
+
+function fit() { stage.style.transform = `translate(-50%,-50%) scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; }
+addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>
