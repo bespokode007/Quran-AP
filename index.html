@@ -211,16 +211,19 @@ fetch('assets/595-surah91.svg').then(r => r.text()).then(svg => {
 });
 
 // locks live on the server (api/locks.ts) so every student sees the tutor's choice.
-// shortcut: with no API (local preview) they fall back to this browser's localStorage and any PIN works.
+// shortcut: on localhost (no API) they fall back to this browser's localStorage and any PIN works.
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 fetch('/api/locks').then(r => r.ok ? r.json() : Promise.reject())
-  .catch(() => JSON.parse(localStorage.qpLocked || '[]'))
+  .catch(() => LOCAL ? JSON.parse(localStorage.qpLocked || '[]') : [])
   .then(a => { locked = new Set(a); paint(); if (cur && locked.has(ALL.indexOf(cur))) { au.pause(); cur = null; mark(null); } });
 
 async function save(p) {
   const r = await fetch('/api/locks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin: p, locked: [...locked] }) }).catch(() => null);
   if (r && r.status === 401) return alert('Wrong PIN'), false;
-  if (!r || !r.ok) localStorage.qpLocked = JSON.stringify([...locked]);
-  return true;
+  if (r && r.ok) return true;
+  if (LOCAL) return localStorage.qpLocked = JSON.stringify([...locked]), true;
+  alert('Could not save locks (error ' + (r ? r.status : 'network') + '). Nothing was changed for students.');
+  return false;
 }
 $('#tutor').onclick = async () => {
   if (pin) { if (await save(pin)) { pin = null; document.body.classList.remove('tutor'); paint(); } return; }
