@@ -52,6 +52,35 @@ h1{margin:0;font-size:72px;font-weight:700;color:#0E4B3A;text-align:center;line-
 .loop svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #full{height:84px;border-radius:42px;font:36px Georgia,serif;letter-spacing:.08em;direction:ltr}
 #full.on{background:#0E4B3A;color:#E4C06C}
+
+/* locks: students see locked parts greyed; tutor mode shows a dashed edit state */
+.seg.locked,#full.locked{opacity:.4;cursor:not-allowed}
+.seg.locked::before,#full.locked::before{content:'🔒 ';font-size:.7em}
+body.tutor .seg,body.tutor #full{cursor:pointer;opacity:1;border-style:dashed}
+body.tutor .seg.locked,body.tutor #full.locked{background:rgba(160,40,30,.12);color:#8A2A1E}
+#tutor{position:absolute;left:0;top:6px;width:52px;height:52px;border-radius:50%;opacity:.55;display:flex;align-items:center;justify-content:center}
+#tutor svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.tutor #tutor{opacity:1;background:#0E4B3A;color:#E4C06C}
+#bar{display:none;font:22px Georgia,serif;color:#8A2A1E;text-align:center;direction:ltr}
+body.tutor #bar{display:block}
+#side{position:absolute}#head{position:relative}
+
+/* phones / portrait: drop the scaled 16:9 stage, stack page → parts → sticky player */
+@media (max-aspect-ratio:1/1){
+  html,body{overflow:auto;height:auto;background:#F3EAD6}
+  #stage{position:static;width:auto;height:auto;min-height:100dvh;transform:none!important;display:flex;flex-direction:column;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+  #frame{display:none}
+  #side,#page{display:contents}
+  #head{order:1}#page>svg{order:2;width:100%;height:auto;margin:8px 0 14px}
+  #segs{order:3}#bar{order:4;margin-top:10px}#full{order:5;margin-top:12px}
+  .card{order:6;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));margin-top:14px}
+  h1{font-size:44px}
+  #segs{gap:10px}.seg{height:54px;font-size:26px;border-radius:14px}
+  .card{height:84px;padding:0 14px;gap:12px;border-radius:18px;background:rgba(251,246,233,.85)}
+  .play{width:54px;height:54px}.loop{width:44px;height:44px}.times{font-size:15px}
+  #full{height:56px;font-size:24px}
+  #tutor{width:42px;height:42px;top:4px}
+}
 </style>
 </head>
 <body>
@@ -73,13 +102,15 @@ h1{margin:0;font-size:72px;font-weight:700;color:#0E4B3A;text-align:center;line-
   <div id="page" aria-label="سورة الشمس, Mushaf page 595"></div>
 
   <div id="side">
-    <h1>سورة الشمس</h1>
+    <div id="head"><h1>سورة الشمس</h1>
+      <button id="tutor" class="glass" aria-label="Tutor: lock or unlock parts"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button></div>
     <div id="segs"></div>
     <div class="card glass">
       <button class="play" aria-label="Play / pause"><svg class="pl" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
       <div class="prog"><div class="bar"><i class="fill"></i></div><div class="times"><span class="t0">0:00</span><span class="t1">0:00</span></div></div>
       <button class="loop" aria-pressed="true" aria-label="Loop"><svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></button>
     </div>
+    <div id="bar">Tutor mode: tap parts to lock / unlock, then tap the lock again to save</div>
     <button id="full" class="glass">Full Surah</button>
   </div>
 </div>
@@ -100,6 +131,7 @@ const SEGS = [
 ];
 SEGS.forEach((g, i) => g.f = `assets/seg/${i}.mp3`);
 const FULL = { f: 'assets/seg/full.mp3' };
+const ALL = [...SEGS, FULL]; // lock indexes: 0-9 splits, 10 full
 
 const $ = (s, r = document) => r.querySelector(s);
 const stage = $('#stage'), card = $('.card'), fill = $('.fill'), t0 = $('.t0'), t1 = $('.t1'), lb = $('.loop');
@@ -112,12 +144,12 @@ const btns = SEGS.map((g, i) => {
   b.className = 'seg glass'; b.textContent = g.t;
   b.onclick = () => pick(g);
   $('#segs').append(b); return b;
-});
+}).concat($('#full'));
 
 // in full mode highlight whichever segment the playhead is in (gaps keep the previous one)
 const segAt = t => SEGS.filter(g => g.s <= t).pop();
 function mark(g) {
-  btns.forEach((b, i) => b.classList.toggle('on', SEGS[i] === g));
+  btns.forEach((b, i) => b.classList.toggle('on', ALL[i] === g || (ALL[i] === FULL && cur === FULL)));
   polys.forEach(p => p.classList.toggle('on', p.getAttribute('surah') === '91' && !!g && g.a.includes(+p.getAttribute('ayah'))));
 }
 
@@ -135,7 +167,13 @@ function tick() {
   if (!au.paused) requestAnimationFrame(tick);
 }
 
+let locked = new Set(), pin = null; // pin set = tutor mode
+function paint() { btns.forEach((b, i) => { b.classList.toggle('locked', locked.has(i)); b.setAttribute('aria-disabled', !pin && locked.has(i)); }); }
+
 function pick(g) {
+  const i = ALL.indexOf(g);
+  if (pin) { locked.has(i) ? locked.delete(i) : locked.add(i); return paint(); }
+  if (locked.has(i)) return;
   cur = g; $('#full').classList.toggle('on', g === FULL);
   mark(g === FULL ? SEGS[0] : g);
   au.src = g.f; au.play().catch(() => {}); render();
@@ -144,7 +182,7 @@ au.addEventListener('play', () => requestAnimationFrame(tick));
 au.addEventListener('pause', render);
 au.addEventListener('loadedmetadata', render);
 
-$('.play').onclick = () => { if (!cur) return pick(SEGS[0]); au.paused ? au.play() : au.pause(); };
+$('.play').onclick = () => { if (!cur) return pick(ALL.find((g, i) => !locked.has(i))); au.paused ? au.play() : au.pause(); };
 lb.onclick = () => { au.loop = loop = !loop; lb.setAttribute('aria-pressed', loop); };
 $('#full').onclick = () => pick(FULL);
 addEventListener('keydown', e => {
@@ -165,7 +203,25 @@ fetch('assets/595-surah91.svg').then(r => r.text()).then(svg => {
   mark(cur === FULL ? segAt(au.currentTime) : cur);
 });
 
-function fit() { stage.style.transform = `translate(-50%,-50%) scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; }
+// locks live on the server (api/locks.ts) so every student sees the tutor's choice.
+// shortcut: with no API (local preview) they fall back to this browser's localStorage and any PIN works.
+fetch('/api/locks').then(r => r.ok ? r.json() : Promise.reject())
+  .catch(() => JSON.parse(localStorage.qpLocked || '[]'))
+  .then(a => { locked = new Set(a); paint(); if (cur && locked.has(ALL.indexOf(cur))) { au.pause(); cur = null; mark(null); } });
+
+async function save(p) {
+  const r = await fetch('/api/locks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin: p, locked: [...locked] }) }).catch(() => null);
+  if (r && r.status === 401) return alert('Wrong PIN'), false;
+  if (!r || !r.ok) localStorage.qpLocked = JSON.stringify([...locked]);
+  return true;
+}
+$('#tutor').onclick = async () => {
+  if (pin) { if (await save(pin)) { pin = null; document.body.classList.remove('tutor'); paint(); } return; }
+  const p = prompt('Tutor PIN'); if (!p) return;
+  if (await save(p)) { pin = p; au.pause(); document.body.classList.add('tutor'); paint(); }
+};
+
+function fit() { if (matchMedia('(max-aspect-ratio:1/1)').matches) return; stage.style.transform = `translate(-50%,-50%) scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; }
 addEventListener('resize', fit); fit();
 </script>
 </body>

@@ -1,0 +1,7 @@
+{
+  "name": "quran-ap",
+  "private": true,
+  "dependencies": {
+    "@upstash/redis": "^1.41.0"
+  }
+}
