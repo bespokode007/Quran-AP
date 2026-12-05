@@ -26,6 +26,9 @@ button:focus-visible{outline:3px solid #0E4B3A;outline-offset:3px}
 #page .ayahPolygon:hover{fill-opacity:.12}
 #page .ayahPolygon.on{fill-opacity:.32}
 #page svg path:not(.ayahPolygon){pointer-events:none}
+/* locked ayahs: paper-coloured cover over the glyphs (Hafs polygons paint above the text) */
+#page .ayahPolygon.hid{fill:#F3EAD6;fill-opacity:1;cursor:not-allowed}
+body.tutor #page .ayahPolygon.hid{fill-opacity:.75}
 
 /* segment list */
 #side{position:absolute;left:110px;top:90px;width:690px;height:900px;display:flex;flex-direction:column;gap:22px}
@@ -168,7 +171,11 @@ function tick() {
 }
 
 let locked = new Set(), pin = null; // pin set = tutor mode
-function paint() { btns.forEach((b, i) => { b.classList.toggle('locked', locked.has(i)); b.setAttribute('aria-disabled', !pin && locked.has(i)); }); }
+function paint() {
+  btns.forEach((b, i) => { b.classList.toggle('locked', locked.has(i)); b.setAttribute('aria-disabled', !pin && locked.has(i)); });
+  const hidden = SEGS.filter((g, i) => locked.has(i)).flatMap(g => g.a);
+  polys.forEach(p => p.classList.toggle('hid', p.getAttribute('surah') === '91' && hidden.includes(+p.getAttribute('ayah'))));
+}
 
 function pick(g) {
   const i = ALL.indexOf(g);
@@ -200,7 +207,7 @@ fetch('assets/595-surah91.svg').then(r => r.text()).then(svg => {
     const g = p.getAttribute('surah') === '91' && SEGS.find(g => g.a.includes(+p.getAttribute('ayah')));
     if (g) pick(g);
   }));
-  mark(cur === FULL ? segAt(au.currentTime) : cur);
+  mark(cur === FULL ? segAt(au.currentTime) : cur); paint();
 });
 
 // locks live on the server (api/locks.ts) so every student sees the tutor's choice.
