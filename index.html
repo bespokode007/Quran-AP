@@ -67,13 +67,13 @@ body.tutor #bar{display:block}
 
 /* phones / portrait: drop the scaled 16:9 stage, stack page → parts → sticky player */
 @media (max-aspect-ratio:1/1){
-  html,body{overflow:auto;height:auto;background:#F3EAD6}
-  #stage{position:static;width:auto;height:auto;min-height:100dvh;transform:none!important;display:flex;flex-direction:column;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+  html,body{overflow:visible;height:auto;background:#F3EAD6}
+  #stage{position:static;width:auto;height:auto;min-height:100dvh;transform:none!important;display:flex;flex-direction:column;padding:16px 14px calc(110px + env(safe-area-inset-bottom))}
   #frame{display:none}
   #side,#page{display:contents}
   #head{order:1}#page>svg{order:2;width:100%;height:auto;margin:8px 0 14px}
   #segs{order:3}#bar{order:4;margin-top:10px}#full{order:5;margin-top:12px}
-  .card{order:6;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));margin-top:14px}
+  .card{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5}
   h1{font-size:44px}
   #segs{gap:10px}.seg{height:54px;font-size:26px;border-radius:14px}
   .card{height:84px;padding:0 14px;gap:12px;border-radius:18px;background:rgba(251,246,233,.85)}
