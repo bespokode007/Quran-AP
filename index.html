@@ -156,8 +156,16 @@ function mark(g) {
   polys.forEach(p => p.classList.toggle('on', p.getAttribute('surah') === '91' && !!g && g.a.includes(+p.getAttribute('ayah'))));
 }
 
+// Full Surah plays only unlocked parts: neighbouring unlocked parts merge into one run (keeping the natural pause between them), locked parts are skipped
+function runs() {
+  const r = [];
+  SEGS.forEach((g, i) => { if (locked.has(i)) return; const l = r[r.length - 1]; l && l.j === i - 1 ? (l.e = g.e, l.j = i) : r.push({ s: g.s, e: g.e, j: i }); });
+  return r;
+}
+
 function render() {
-  const len = au.duration || 0, pos = au.currentTime;
+  let len = au.duration || 0, pos = au.currentTime;
+  if (cur === FULL) { const R = runs(); len = R.reduce((n, r) => n + r.e - r.s, 0); pos = R.reduce((n, r) => n + Math.max(0, Math.min(au.currentTime, r.e) - r.s), 0); }
   card.classList.toggle('playing', !au.paused);
   fill.style.width = (len ? pos / len * 100 : 0) + '%';
   t0.textContent = fmt(pos); t1.textContent = fmt(len);
@@ -165,7 +173,12 @@ function render() {
 
 function tick() {
   if (!cur) return;
-  if (cur === FULL) mark(segAt(au.currentTime));
+  if (cur === FULL) {
+    const R = runs(), t = au.currentTime, k = R.findIndex(r => t < r.e - 0.03);
+    if (k < 0) loop ? au.currentTime = R[0].s : (au.pause(), au.currentTime = R[0].s);
+    else if (t < R[k].s) au.currentTime = R[k].s;
+    mark(segAt(au.currentTime));
+  }
   render();
   if (!au.paused) requestAnimationFrame(tick);
 }
@@ -180,17 +193,19 @@ function paint() {
 function pick(g) {
   const i = ALL.indexOf(g);
   if (pin) { locked.has(i) ? locked.delete(i) : locked.add(i); return paint(); }
-  if (locked.has(i)) return;
-  cur = g; $('#full').classList.toggle('on', g === FULL);
+  if (locked.has(i) || (g === FULL && !runs().length)) return;
+  cur = g; au.loop = loop && g !== FULL; // full loops by hand in tick, over unlocked runs only $('#full').classList.toggle('on', g === FULL);
   mark(g === FULL ? SEGS[0] : g);
-  au.src = g.f; au.play().catch(() => {}); render();
+  au.src = g.f; if (g === FULL) au.currentTime = runs()[0].s;
+  au.play().catch(() => {}); render();
 }
 au.addEventListener('play', () => requestAnimationFrame(tick));
 au.addEventListener('pause', render);
 au.addEventListener('loadedmetadata', render);
+au.addEventListener('ended', () => { if (cur === FULL && loop) { au.currentTime = runs()[0].s; au.play(); } });
 
 $('.play').onclick = () => { if (!cur) return pick(ALL.find((g, i) => !locked.has(i))); au.paused ? au.play() : au.pause(); };
-lb.onclick = () => { au.loop = loop = !loop; lb.setAttribute('aria-pressed', loop); };
+lb.onclick = () => { loop = !loop; au.loop = loop && cur !== FULL; lb.setAttribute('aria-pressed', loop); };
 $('#full').onclick = () => pick(FULL);
 addEventListener('keydown', e => {
   if (e.key === ' ') { e.preventDefault(); $('.play').click(); return; }
