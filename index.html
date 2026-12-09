@@ -26,9 +26,8 @@ button:focus-visible{outline:3px solid #0E4B3A;outline-offset:3px}
 #page .ayahPolygon:hover{fill-opacity:.12}
 #page .ayahPolygon.on{fill-opacity:.32}
 #page svg path:not(.ayahPolygon){pointer-events:none}
-/* locked ayahs: paper-coloured cover over the glyphs (Hafs polygons paint above the text) */
-#page .ayahPolygon.hid{fill:#F3EAD6;fill-opacity:1;cursor:not-allowed}
-body.tutor #page .ayahPolygon.hid{fill-opacity:.75}
+/* locked ayahs: semi-opaque paper wash greys the glyphs (Hafs polygons paint above the text); taps are ignored in pick() */
+#page .ayahPolygon.hid,#page .ayahPolygon.hid:hover{fill:#F3EAD6;fill-opacity:.65;cursor:not-allowed}
 
 /* segment list */
 #side{position:absolute;left:110px;top:90px;width:690px;height:900px;display:flex;flex-direction:column;gap:22px}
