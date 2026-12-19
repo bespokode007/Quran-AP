@@ -44,7 +44,7 @@ h1{margin:0;font-size:72px;font-weight:700;color:#0E4B3A;text-align:center;line-
 .play .pl{transform:scaleX(-1)} /* RTL: play points right-to-left */
 .play .pa,.card.playing .play .pl{display:none}
 .card.playing .play .pa{display:block}
-.prog{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:10px}
+.prog{cursor:pointer;touch-action:none;flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:10px}
 .bar{position:relative;height:6px;border-radius:3px;background:rgba(14,75,58,.18);overflow:hidden}
 .fill{position:absolute;top:0;bottom:0;inset-inline-start:0;width:0;background:#0E4B3A}
 .times{display:flex;justify-content:space-between;font:20px Georgia,serif;letter-spacing:.06em}
@@ -202,6 +202,22 @@ au.addEventListener('play', () => requestAnimationFrame(tick));
 au.addEventListener('pause', render);
 au.addEventListener('loadedmetadata', render);
 au.addEventListener('ended', () => { if (cur === FULL && loop) { au.currentTime = runs()[0].s; au.play(); } });
+
+// tap or drag the bar to seek; in Full mode the bar spans only unlocked runs, so map back to real time
+function seek(e) {
+  if (!cur || !au.duration) return;
+  const r = $('.bar').getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  if (cur !== FULL) au.currentTime = f * au.duration;
+  else {
+    const R = runs(); let left = f * R.reduce((n, x) => n + x.e - x.s, 0);
+    for (const x of R) { if (left <= x.e - x.s) { au.currentTime = x.s + left; break; } left -= x.e - x.s; }
+    mark(segAt(au.currentTime));
+  }
+  render();
+}
+const bar = $('.prog'); // whole progress area is the hit target, the 6px bar alone is too thin for fingers
+bar.onpointerdown = e => { bar.setPointerCapture(e.pointerId); seek(e); };
+bar.onpointermove = e => { if (bar.hasPointerCapture(e.pointerId)) seek(e); };
 
 $('.play').onclick = () => { if (!cur) return pick(ALL.find((g, i) => !locked.has(i))); au.paused ? au.play() : au.pause(); };
 lb.onclick = () => { loop = !loop; au.loop = loop && cur !== FULL; lb.setAttribute('aria-pressed', loop); };
