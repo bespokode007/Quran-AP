@@ -206,7 +206,7 @@ au.addEventListener('ended', () => { if (cur === FULL && loop) { au.currentTime 
 // tap or drag the bar to seek; in Full mode the bar spans only unlocked runs, so map back to real time
 function seek(e) {
   if (!cur || !au.duration) return;
-  const r = $('.bar').getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  const r = $('.bar').getBoundingClientRect(), f = Math.min(1, Math.max(0, (getComputedStyle(bar).direction === 'rtl' ? r.right - e.clientX : e.clientX - r.left) / r.width)); // bar fills right-to-left on the RTL page
   if (cur !== FULL) au.currentTime = f * au.duration;
   else {
     const R = runs(); let left = f * R.reduce((n, x) => n + x.e - x.s, 0);
